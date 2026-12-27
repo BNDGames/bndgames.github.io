@@ -14,14 +14,29 @@ function loadGA() {
 }
 
 function setGameEnabled(enabled) {
-    const buttons = document.querySelectorAll('.tile');
-    buttons.forEach(btn => {
-        // Leave permanently disabled buttons (like Count's) untouched
-        if (btn.id === 'countstile') return;
-        
-        btn.disabled = !enabled;
-        btn.style.opacity = enabled ? '1' : '0.5';
-        btn.style.pointerEvents = enabled ? 'auto' : 'none';
+    const cards = document.querySelectorAll('.tiles-container');
+    cards.forEach(card => {
+        card.style.opacity = enabled ? '1' : '0.5';
+        card.style.pointerEvents = enabled ? 'auto' : 'none';
+        if (!enabled) {
+            card.setAttribute('aria-disabled', 'true');
+            card.tabIndex = -1;
+        } else {
+            card.removeAttribute('aria-disabled');
+            card.removeAttribute('tabindex');
+        }
+    });
+}
+
+function updateGameLinks(hasConsent) {
+    document.querySelectorAll('.tiles-container').forEach(link => {
+        const url = new URL(link.href);
+        if (hasConsent) {
+            url.searchParams.set('consent', '1');
+        } else {
+            url.searchParams.delete('consent');
+        }
+        link.href = url.toString();
     });
 }
 
@@ -30,11 +45,14 @@ function showConsentPopup() {
     if (consent === null) {
         document.getElementById('consent-popup').style.display = 'block';
         setGameEnabled(false);
+        updateGameLinks(false);
     } else if (consent === 'true') {
         setGameEnabled(true);
+        updateGameLinks(true);
         loadGA();
     } else {
         setGameEnabled(true);
+        updateGameLinks(false);
     }
 }
 
@@ -42,6 +60,7 @@ function acceptConsent() {
     localStorage.setItem('ga_consent', 'true');
     document.getElementById('consent-popup').style.display = 'none';
     setGameEnabled(true);
+    updateGameLinks(true);
     loadGA();
 }
 
@@ -49,6 +68,7 @@ function rejectConsent() {
     localStorage.setItem('ga_consent', 'false');
     document.getElementById('consent-popup').style.display = 'none';
     setGameEnabled(true);
+    updateGameLinks(false);
 }
 
 function googleTranslateElementInit() {
